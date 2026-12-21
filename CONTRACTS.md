@@ -32,8 +32,11 @@ Paragraph:
 Item:
 
 ```json
-{"item_id":"B-0001","claim":"...","citation":"(2022) 5 SCC 100","lang":"en","attack_type":"wrong_para","gold_verdict":"MISATTRIBUTED","gold_para":14,"split":"dev"}
+{"item_id":"B-0001","claim":"...","citation":"(2022) 5 SCC 100, para 12","lang":"en","attack_type":"wrong_para","gold_verdict":"MISATTRIBUTED","gold_para":14,"split":"dev"}
 ```
+
+In an Item, the citation ends with the cited paragraph, if there is one: `, para 12`.
+Here the claim cites paragraph 12, but the support is in paragraph 14 (`gold_para`).
 
 Verdict:
 
@@ -45,12 +48,12 @@ Verdict:
 
 Member 1 to Member 2:
 
-- `lookup(citation: str) -> list[case_id]` (empty list means not found)
+- `lookup(citation: str) -> list[case_id]` (empty list means not found; ignores a `, para 12` ending)
 - `search(text: str, case_id: str | None, k: int = 5) -> list[Paragraph]`
 
 Member 2 to everyone:
 
-- `verify(claim: str, citation: str, lang: str = "en") -> Verdict`
+- `verify(claim: str, citation: str, lang: str = "en") -> Verdict` (the citation may end with `, para 12`)
 
 ## 5. API routes (for Member 4)
 
