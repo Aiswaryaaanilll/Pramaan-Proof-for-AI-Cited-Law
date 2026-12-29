@@ -4,9 +4,11 @@ import json
 import httpx
 import pytest
 
-from verifier import llm
+from verifier import llm, retrieval, sample_search
+from verifier.check_retrieval import problems
+from verifier.citation import split_citation
 from verifier.config import CONFIG
-from verifier.retrieval import lookup, search, split_citation
+from verifier.retrieval import lookup, search
 from verifier.verify import quote_matches, verify
 
 CITE = "(2022) MADE-UP 1"
@@ -24,6 +26,73 @@ def test_lookup_and_search():
     assert lookup("(2020) MADE-UP 999") == []
     assert split_citation(CITE + ", para 12") == (CITE, 12)
     assert search("sufficient cause for the entire period", "MADEUP-2022-0001", 1)[0].para_no == 14
+
+
+def test_retrieval_check_passes_the_stand_in():
+    assert problems(CITE, 14) == []
+
+
+def test_retrieval_check_catches_a_missing_get_para(monkeypatch):
+    monkeypatch.delattr(retrieval._source, "get_para")
+    assert [p for p in problems(CITE, 14) if p.startswith("get_para() returns the paragraph")]
+
+
+def test_search_accepts_dicts_and_rejects_bad_records(monkeypatch):
+    good = sample_search.search("delay", None, 1)[0].model_dump()
+    monkeypatch.setattr(retrieval._source, "search", lambda *args: [good])
+    assert search("x", None)[0].para_no == good["para_no"]
+    monkeypatch.setattr(retrieval._source, "search", lambda *args: [good | {"para_no": "12A"}])
+    with pytest.raises(ValueError):
+        search("x", None)
+
+
+def test_a_case_without_text_abstains_without_calling_the_model(monkeypatch):
+    monkeypatch.setattr(retrieval._source, "search", lambda *args: [])
+    monkeypatch.setattr(llm, "complete", lambda *args: pytest.fail("model was called"))
+    assert verify("x", CITE + ", para 99").verdict == "CANNOT_VERIFY"
+
+
+def record_calls(monkeypatch):
+    """Record every prompt and search query. The stand-in model finds no support."""
+    prompts, queries, search_samples = [], [], sample_search.search
+
+    def model(prompt, schema):
+        prompts.append(prompt)
+        if "english" in schema["properties"]:
+            return json.dumps({"english": "ENGLISH QUERY"})
+        return json.dumps({"verdict": "CANNOT_VERIFY", "para_no": None, "quote": "",
+                           "speaker": "unknown", "reason": "ok", "confidence": 0})
+
+    def spy(text, case_id, k):
+        queries.append(text)
+        return search_samples(text, case_id, k)
+
+    monkeypatch.setattr(llm, "complete", model)
+    monkeypatch.setattr(retrieval._source, "search", spy)
+    return prompts, queries
+
+
+def test_hindi_is_translated_for_search_only(monkeypatch):
+    prompts, queries = record_calls(monkeypatch)
+    verify("देरी माफ की जानी चाहिए।", CITE, "hi")
+    assert queries == ["ENGLISH QUERY"]
+    assert len(prompts) == 2
+    assert "देरी माफ की जानी चाहिए।" in prompts[1] and "ENGLISH QUERY" not in prompts[1]
+
+
+def test_english_is_not_translated(monkeypatch):
+    prompts, queries = record_calls(monkeypatch)
+    verify("Delay is excused.", CITE)
+    assert queries == ["Delay is excused."] and len(prompts) == 1
+
+
+def test_cited_paragraph_is_always_shown_to_the_model_once(monkeypatch):
+    prompts, _ = record_calls(monkeypatch)
+    monkeypatch.setitem(CONFIG, "search_k", 1)
+    for cited in (11, 14):  # search alone finds only 14
+        verify("sufficient cause for the entire period", f"{CITE}, para {cited}")
+        assert prompts[-1].count("[para 14]") == 1
+        assert prompts[-1].count("[para 11]") == (cited == 11)
 
 
 def test_supported_claim_is_verified(monkeypatch):
@@ -98,6 +167,14 @@ def test_busy_server_is_retried(monkeypatch, tmp_path):
     calls = gemini_replies(monkeypatch, tmp_path, httpx.Response(429), answer("ok"))
     assert llm.complete("p", {}) == "ok"
     assert len(calls) == 2
+
+
+def test_a_used_up_daily_quota_is_not_retried(monkeypatch, tmp_path):
+    spent = httpx.Response(429, text='"quotaId": "GenerateRequestsPerDayPerProjectPerModel-FreeTier"')
+    calls = gemini_replies(monkeypatch, tmp_path, spent)
+    with pytest.raises(llm.LLMError):
+        llm.complete("p", {})
+    assert len(calls) == 1
 
 
 @pytest.mark.parametrize("response", [httpx.Response(400), answer("half", finish="MAX_TOKENS")])

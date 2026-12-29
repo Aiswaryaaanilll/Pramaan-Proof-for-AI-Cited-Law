@@ -1,4 +1,5 @@
 """verify(): the model judges whether the text supports the claim, then code checks the model."""
+import json
 import re
 from typing import Literal
 
@@ -6,8 +7,9 @@ from pydantic import BaseModel, Field, ValidationError
 from rapidfuzz import fuzz
 
 from . import llm
+from .citation import split_citation
 from .config import CONFIG, ROOT
-from .retrieval import lookup, search, split_citation
+from .retrieval import get_para, lookup, search
 from .schemas import Paragraph, Speaker, Verdict
 
 # A quote that differs in one of these words, or in a number, can mean the opposite.
@@ -28,6 +30,12 @@ REPLY_SCHEMA = {
 # The model fills these in order, so it compares the words before it picks a verdict.
 REPLY_SCHEMA["required"] = REPLY_SCHEMA["propertyOrdering"] = list(REPLY_SCHEMA["properties"])
 
+TRANSLATION_SCHEMA = {
+    "type": "OBJECT",
+    "properties": {"english": {"type": "STRING"}},
+    "required": ["english"],
+}
+
 REASONS = {
     "not_found": {
         "en": "Not found in our index. This does not prove that the case doesn't exist.",
@@ -36,6 +44,10 @@ REASONS = {
     "many_cases": {
         "en": "This citation matches more than one case.",
         "hi": "यह उद्धरण एक से अधिक मामलों से मेल खाता है।",
+    },
+    "no_text": {
+        "en": "The case is in our index, but no text was found to check.",
+        "hi": "मामला हमारे सूचकांक में है, लेकिन जाँचने के लिए कोई पाठ नहीं मिला।",
     },
     "bad_reply": {
         "en": "The AI's answer could not be used.",
@@ -83,8 +95,13 @@ def verify_with_raw(claim: str, citation: str, lang: str = "en") -> tuple[Verdic
 
     case_id = case_ids[0]
     cited_para = split_citation(citation)[1]
-    # TODO: translate Hindi claims to English before searching.
-    paragraphs = _candidates(claim, case_id, cited_para)
+    # The judgments are in English, so Hindi claims are translated to search them.
+    # The model still judges the original Hindi.
+    query = _to_english(claim) if lang == "hi" else claim
+    paragraphs = _candidates(query, case_id, cited_para)
+    if not paragraphs:
+        reason = REASONS["no_text"][lang]
+        return Verdict(verdict="CANNOT_VERIFY", case_id=case_id, reason=reason), ""
     raw = llm.complete(_build_prompt(claim, lang, cited_para, paragraphs), REPLY_SCHEMA)
     try:
         reply = JudgeReply.model_validate_json(raw)
@@ -94,11 +111,20 @@ def verify_with_raw(claim: str, citation: str, lang: str = "en") -> tuple[Verdic
     return _apply_checks(reply, case_id, cited_para, paragraphs, lang), raw
 
 
-def _candidates(claim: str, case_id: str, cited_para: int | None) -> list[Paragraph]:
-    """The best matches in the case, plus the cited paragraph even if it ranks low."""
-    ranked = search(claim, case_id, k=10_000)
-    k = CONFIG["search_k"]
-    return ranked[:k] + [p for p in ranked[k:] if p.para_no == cited_para]
+def _to_english(claim: str) -> str:
+    template = (ROOT / "prompts" / f"{CONFIG['translate_prompt']}.txt").read_text(encoding="utf-8")
+    raw = llm.complete(template.replace("{claim}", claim.strip()), TRANSLATION_SCHEMA)
+    return json.loads(raw)["english"]
+
+
+def _candidates(query: str, case_id: str, cited_para: int | None) -> list[Paragraph]:
+    """The best matches in the case, plus the cited paragraph, fetched directly."""
+    found = search(query, case_id, CONFIG["search_k"])
+    if cited_para is not None and cited_para not in [p.para_no for p in found]:
+        cited = get_para(case_id, cited_para)
+        if cited:
+            found.append(cited)
+    return found
 
 
 def _build_prompt(
