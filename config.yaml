@@ -1,0 +1,5 @@
+# Use gemini-3.5-flash-lite while building, gemini-3.8-flash for real runs and the demo.
+model: gemini-3.5-flash-lite
+prompt_version: judge_v2
+search_k: 5
+quote_threshold: 92
