@@ -1,6 +1,8 @@
+fastapi
 httpx
 pydantic
 pytest
 python-dotenv
 PyYAML
 rapidfuzz
+uvicorn

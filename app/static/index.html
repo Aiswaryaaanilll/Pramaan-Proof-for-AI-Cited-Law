@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Pramaan</title>
+<link rel="icon" href="/static/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header>
+  <div class="wrap top">
+    <h1>Pramaan <span lang="hi">प्रमाण</span></h1>
+    <div class="lang" role="group" aria-label="Language / भाषा">
+      <button type="button" data-ui="en" lang="en">English</button>
+      <button type="button" data-ui="hi" lang="hi">हिन्दी</button>
+    </div>
+    <p data-t="tagline"></p>
+    <svg class="art" viewBox="0 0 480 220" aria-hidden="true">
+      <g class="court">
+        <path d="M176 78a64 58 0 0 1 128 0zM236 6h8v18h-8zM168 78h144v14H168zM40 112l70-22h260l70 22z"/>
+        <rect x="62" y="112" width="14" height="80"/><rect x="96" y="112" width="14" height="80"/><rect x="130" y="112" width="14" height="80"/><rect x="164" y="112" width="14" height="80"/><rect x="302" y="112" width="14" height="80"/><rect x="336" y="112" width="14" height="80"/><rect x="370" y="112" width="14" height="80"/><rect x="404" y="112" width="14" height="80"/>
+        <path d="M44 192h392v10H44zM28 202h424v10H28zM12 212h456v8H12z"/>
+      </g>
+      <g class="books">
+        <path class="gold" d="M34 188h112v20H34z"/><path class="leaf" d="M40 192h106v12H40z"/>
+        <path class="deep" d="M46 166h104v22H46z"/><path class="gold" d="M58 166h6v22h-6zM130 166h6v22h-6z"/>
+        <path class="gold" d="M38 146h100v20H38z"/><path class="leaf" d="M38 150h94v12H38z"/>
+      </g>
+      <g class="scales">
+        <path class="gold" d="M236 48h8v142h-8zM214 190h52l10 18h-72z"/>
+        <circle class="gold" cx="240" cy="44" r="9"/>
+        <path class="line" d="M160 70q40-14 80-4q40 10 80-4M160 70l-28 62M160 70l28 62M320 62l-28 62M320 62l28 62"/>
+        <path class="gold" d="M126 132h68a34 24 0 0 1-68 0zM286 124h68a34 24 0 0 1-68 0z"/>
+        <path class="shade" d="M240 48h4v142h-4zM240 190h26l10 18h-36z"/>
+      </g>
+      <g class="gavel">
+        <path class="gold" d="M346 196h84v12h-84z"/><path class="shade" d="M388 196h42v12h-42z"/>
+        <g transform="rotate(-24 396 166)">
+          <path class="gold" d="M396 162h76v8h-76z"/>
+          <path class="deep" d="M378 144h36v44h-36z"/><path class="gold" d="M373 140h46v9h-46zM373 183h46v9h-46z"/>
+        </g>
+      </g>
+    </svg>
+  </div>
+  <div class="wrap tabs" role="tablist" data-label="tabs">
+    <button type="button" role="tab" id="tab-verify" aria-controls="verify" data-t="tabVerify"></button>
+    <button type="button" role="tab" id="tab-bench" aria-controls="bench" data-t="tabBench"></button>
+  </div>
+</header>
+
+<main class="wrap">
+  <section id="verify" role="tabpanel" aria-labelledby="tab-verify">
+    <p id="made-up" class="note" data-t="madeUp" hidden></p>
+    <form id="paste">
+      <label for="text" data-t="pasteLabel"></label>
+      <textarea id="text" rows="6" maxlength="20000" aria-describedby="paste-help"></textarea>
+      <p id="paste-help" class="quiet" data-t="pasteHelp"></p>
+      <div class="row">
+        <button type="submit" class="main" data-t="find"></button>
+        <button type="button" id="example-en" data-t="exampleEn" hidden></button>
+        <button type="button" id="example-hi" data-t="exampleHi" hidden></button>
+        <button type="button" id="blank" data-t="addClaim"></button>
+      </div>
+    </form>
+    <p id="status" role="status"></p>
+    <div id="claims-head" class="row" hidden>
+      <h2 data-t="claims"></h2>
+      <button type="button" id="check-all" class="main" data-t="checkAll"></button>
+    </div>
+    <ol id="claims"></ol>
+  </section>
+
+  <section id="bench" role="tabpanel" aria-labelledby="tab-bench" hidden>
+    <h2 data-t="benchTitle"></h2>
+    <p data-t="benchIntro"></p>
+    <fieldset id="filter">
+      <legend data-t="claimLang"></legend>
+      <label><input type="radio" name="lang" value="all" checked> <span data-t="allLangs"></span></label>
+      <label><input type="radio" name="lang" value="en"> <span data-t="english"></span></label>
+      <label><input type="radio" name="lang" value="hi"> <span data-t="hindi"></span></label>
+    </fieldset>
+    <div id="board" aria-live="polite"></div>
+  </section>
+</main>
+
+<footer class="wrap quiet">
+  <p data-t="disclaimer"></p>
+  <p><span data-t="credits"></span>
+    <a href="https://github.com/sridhar24nathan/nyayacheck">NyayaCheck</a>,
+    <a href="https://github.com/vanga/indian-supreme-court-judgments">Indian Supreme Court judgments</a></p>
+</footer>
+
+<template id="claim">
+  <li class="card">
+    <div class="ask">
+      <label class="f-claim"><span data-t="claimLabel"></span><textarea rows="3" maxlength="2000"></textarea></label>
+      <label class="f-cite"><span data-t="citeLabel"></span><input maxlength="300" autocomplete="off"></label>
+      <div class="row">
+        <button type="button" class="main check" data-t="check"></button>
+        <button type="button" class="remove" data-t="remove"></button>
+      </div>
+    </div>
+    <div class="answer" aria-live="polite"></div>
+  </li>
+</template>
+<script src="/static/strings.js"></script>
+<script src="/static/app.js"></script>
+</body>
+</html>
