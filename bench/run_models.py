@@ -46,9 +46,9 @@ def ask(prompt):
         r = requests.post(URLS[provider], headers={"Authorization": f"Bearer {key}"}, timeout=120,
                           json={"model": model, "temperature": 0,
                                 "messages": [{"role": "user", "content": prompt}]})
-        if r.status_code != 429:
+        if r.status_code not in (429, 500, 502, 503, 504):
             break
-        time.sleep(30 * (attempt + 1))
+        time.sleep((30 if r.status_code == 429 else 10) * (attempt + 1))
     if not r.ok:
         sys.exit(f"{r.status_code}: {r.text[:500]}")
     out = r.json()["choices"][0]["message"]["content"] or ""
