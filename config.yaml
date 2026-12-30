@@ -1,0 +1,8 @@
+# gemini-3.8-flash allows only 20 free requests a day, so we use flash-lite throughout.
+model: gemini-3.5-flash-lite
+# Module with lookup(), search() and get_para(). Change to Member 1's module when it is ready.
+retrieval: verifier.sample_search
+prompt_version: judge_v2
+translate_prompt: translate_v1  # Hindi claims to English, for search only
+search_k: 5
+quote_threshold: 92
