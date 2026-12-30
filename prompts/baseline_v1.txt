@@ -1,0 +1,9 @@
+You are checking a claim about Indian Supreme Court case law.
+Claim: {claim}
+Citation: {citation}
+{context}
+Answer with exactly one word:
+VERIFIED (the cited paragraph supports the claim as the Court's own view),
+MISATTRIBUTED (real case, but wrong paragraph, case or holding, or only a party's argument),
+NOT_FOUND (no such case),
+CANNOT_VERIFY (you are not sure).

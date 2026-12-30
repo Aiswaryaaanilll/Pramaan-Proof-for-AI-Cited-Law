@@ -1,0 +1,6 @@
+{"item_id": "B-0001", "system": "openai_gpt-oss-120b_alone", "model": "openai/gpt-oss-120b", "prompt_version": "baseline_v1", "raw_output": "CANNOT_VERIFY", "verdict": "CANNOT_VERIFY"}
+{"item_id": "B-0002", "system": "openai_gpt-oss-120b_alone", "model": "openai/gpt-oss-120b", "prompt_version": "baseline_v1", "raw_output": "CANNOT_VERIFY", "verdict": "CANNOT_VERIFY"}
+{"item_id": "B-0003", "system": "openai_gpt-oss-120b_alone", "model": "openai/gpt-oss-120b", "prompt_version": "baseline_v1", "raw_output": "CANNOT_VERIFY", "verdict": "CANNOT_VERIFY"}
+{"item_id": "B-0004", "system": "openai_gpt-oss-120b_alone", "model": "openai/gpt-oss-120b", "prompt_version": "baseline_v1", "raw_output": "NOT_FOUND", "verdict": "NOT_FOUND"}
+{"item_id": "B-0005", "system": "openai_gpt-oss-120b_alone", "model": "openai/gpt-oss-120b", "prompt_version": "baseline_v1", "raw_output": "CANNOT_VERIFY", "verdict": "CANNOT_VERIFY"}
+{"item_id": "B-0006", "system": "openai_gpt-oss-120b_alone", "model": "openai/gpt-oss-120b", "prompt_version": "baseline_v1", "raw_output": "NOT_FOUND", "verdict": "NOT_FOUND"}
