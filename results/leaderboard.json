@@ -3,33 +3,33 @@
     "system": "gemini-3.5-flash-lite_with_text",
     "model": "gemini-3.5-flash-lite",
     "prompt_version": "baseline_v1",
-    "scored_items": 222,
+    "scored_items": 231,
     "accuracy": {
-      "rate": 0.7703,
+      "rate": 0.7446,
       "ci_95": [
-        0.7106,
-        0.8207
+        0.6847,
+        0.7965
       ],
-      "k": 171,
-      "n": 222
+      "k": 172,
+      "n": 231
     },
     "catch_rate": {
-      "rate": 0.6507,
+      "rate": 0.6194,
       "ci_95": [
-        0.5704,
-        0.7233
+        0.5409,
+        0.692
       ],
-      "k": 95,
-      "n": 146
+      "k": 96,
+      "n": 155
     },
     "precision": {
-      "rate": 0.95,
+      "rate": 0.9505,
       "ci_95": [
-        0.8882,
-        0.9785
+        0.8893,
+        0.9787
       ],
-      "k": 95,
-      "n": 100
+      "k": 96,
+      "n": 101
     },
     "false_alarm_rate": {
       "rate": 0.0,
@@ -44,10 +44,10 @@
       "rate": 0.0,
       "ci_95": [
         0.0,
-        0.017
+        0.0164
       ],
       "k": 0,
-      "n": 222
+      "n": 231
     },
     "by_attack": {
       "counsel_as_holding": {
@@ -76,9 +76,9 @@
         "rate": 0.8387
       },
       "wrong_para": {
-        "k": 0,
-        "n": 22,
-        "rate": 0.0
+        "k": 1,
+        "n": 31,
+        "rate": 0.0323
       }
     }
   },
