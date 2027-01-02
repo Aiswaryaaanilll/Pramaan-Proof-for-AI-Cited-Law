@@ -68,15 +68,68 @@ def strip_headnotes(raw_text: str) -> str:
 def split_paragraphs(text: str) -> list[tuple[int, str]]:
     chunks = re.split(r"\n(?=\s*(\d{1,3})[\.\)]\s+)", text.strip())
     out: list[tuple[int, str]] = []
-    seen: set[int] = set()
     i = 1
     while i + 1 < len(chunks):
         para_no = int(chunks[i])
         body = re.sub(r"\s+", " ", chunks[i + 1]).strip()
-        if para_no not in seen and body:
-            seen.add(para_no)
+        if body:
             out.append((para_no, body))
         i += 2
+    return out
+
+
+def scr_citation(source_file: str) -> str | None:
+    """2022_10_102_126_EN.txt -> [2022] 10 S.C.R. 102"""
+    m = re.match(r"(\d{4})_(\d+)_(\d+)_\d+_", source_file)
+    return f"[{m[1]}] {m[2]} S.C.R. {m[3]}" if m else None
+
+
+def own_paragraphs(paras: list[tuple[int, str]]) -> list[tuple[int, str]]:
+    """Keep the judgment's own paragraphs when it quotes others with the same numbers.
+
+    The judgment's own numbers form the longest run counting up (a few may be missing).
+    Quoted paragraphs are joined to the paragraph that quotes them, so that text stays searchable.
+    """
+    if not paras:
+        return []
+    best: list[float] = []
+    previous: list[int] = []
+    in_quote = False
+    quoted_number = None  # the last number known to belong to a quoted judgment
+    for i, (number, text) in enumerate(paras):
+        in_numbered_quote = quoted_number is not None and number == quoted_number + 1
+        quoted = in_quote or in_numbered_quote
+        follows_last = i > 0 and paras[i - 1][0] == number - 1
+        score, prev = 0.0, -1
+        for j in range(i):
+            step = number - paras[j][0]
+            if 1 <= step <= 4:
+                link = best[j] - (step - 1) * 0.5
+                if follows_last and j != i - 1:
+                    link -= 0.5  # it continues the quoted paragraph just before it
+                if link > score:
+                    score, prev = link, j
+        # A quoted paragraph or a row of a compensation table counts for less.
+        best.append(score + (0.5 if quoted or "/-" in text[:80] else 1))
+        previous.append(prev)
+        if "“" in text or "”" in text:
+            in_quote = text.rfind("“") > text.rfind("”")
+        opening = re.findall(r"“\s*(\d{1,3})[.)]\s", text)  # a quote that starts with its own number
+        closed = text.count("”") > text.count("“")
+        quoted_number = int(opening[-1]) if opening else number if in_numbered_quote and not closed else None
+
+    i = max(range(len(paras)), key=best.__getitem__)
+    own = set()
+    while i >= 0:
+        own.add(i)
+        i = previous[i]
+
+    out: list[tuple[int, str]] = []
+    for i, (number, text) in enumerate(paras):
+        if i in own:
+            out.append((number, text))
+        elif out:
+            out[-1] = (out[-1][0], f"{out[-1][1]} {number}. {text}")
     return out
 
 
@@ -90,7 +143,12 @@ def build_db(seed_json: Path, db_path: Path) -> None:
         case_id = case["case_id"]
         title = case["title"]
         year = int(case["year"])
-        aliases = list(dict.fromkeys([case["citation"], *case.get("aliases", [])]))
+        names = [case["citation"], *case.get("aliases", [])]
+        scr = scr_citation(case.get("source_file", ""))
+        if scr:
+            # Some cases have only the file name as their citation.
+            names = [n for n in names if n != Path(case["source_file"]).stem] + [scr]
+        aliases = list(dict.fromkeys(names))
 
         for cit in aliases:
             conn.execute(
@@ -103,18 +161,13 @@ def build_db(seed_json: Path, db_path: Path) -> None:
             cleaned = strip_headnotes(case["raw_text"])
             paras = [{"para_no": p, "text": t} for p, t in split_paragraphs(cleaned)]
 
-        seen_paras: set[int] = set()
-        for p in paras:
-            para_no = int(p["para_no"])
-            if para_no in seen_paras:
-                continue
-            seen_paras.add(para_no)
+        for para_no, text in own_paragraphs([(int(p["para_no"]), p["text"].strip()) for p in paras]):
             conn.execute(
                 """
                 INSERT INTO paragraphs (case_id, title, citation, year, para_no, text)
                 VALUES (?, ?, ?, ?, ?, ?)
                 """,
-                (case_id, title, aliases[0], year, para_no, p["text"].strip()),
+                (case_id, title, aliases[0], year, para_no, text),
             )
 
     conn.commit()
