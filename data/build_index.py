@@ -137,6 +137,8 @@ def build_db(seed_json: Path, db_path: Path) -> None:
     cases = json.loads(seed_json.read_text(encoding="utf-8"))
     db_path.parent.mkdir(parents=True, exist_ok=True)
     conn = sqlite3.connect(db_path)
+    # Set here, once. Otherwise several threads try to switch it on first use: "database is locked".
+    conn.execute("PRAGMA journal_mode=WAL")
     conn.executescript(SCHEMA_SQL)
 
     for case in cases:

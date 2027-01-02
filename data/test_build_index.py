@@ -1,4 +1,5 @@
 import json
+import sqlite3
 import sys
 from pathlib import Path
 
@@ -51,3 +52,12 @@ def test_scr_citation_comes_from_the_file_name(tmp_path):
     assert index.lookup("[2022] 10 S.C.R. 102, para 1") == ["x"]
     assert index.get_para("x", 1)["citation"] == "[2022] 10 S.C.R. 102"
     index._conn().close()
+
+
+def test_a_new_index_is_ready_for_several_threads(tmp_path):
+    seed = tmp_path / "seed.json"
+    seed.write_text("[]", encoding="utf-8")
+    build_db(seed, tmp_path / "index.db")
+    conn = sqlite3.connect(tmp_path / "index.db")
+    assert conn.execute("PRAGMA journal_mode").fetchone()[0] == "wal"
+    conn.close()
