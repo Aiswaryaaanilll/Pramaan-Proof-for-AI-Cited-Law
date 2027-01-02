@@ -100,5 +100,22 @@ def test_leaderboard(tmp_path):
     assert count(scores["hi"]["catch"]) == (1, 1)
 
 
+def test_app_and_scoring_script_agree():
+    """The app and results/leaderboard.json must show the same numbers."""
+    import json
+
+    from verifier.config import ROOT
+
+    saved = json.loads((ROOT / "results" / "leaderboard.json").read_text(encoding="utf-8"))
+    shown = {(s["system"], s["split"]): s["scores"]["all"] for s in leaderboard()["systems"]}
+    assert shown.keys() == {(s["system"], s["split"]) for s in saved}
+    for s in saved:
+        mine = shown[s["system"], s["split"]]
+        for theirs, ours in {"catch_rate": "catch", "precision": "precision",
+                             "false_alarm_rate": "false_alarm", "abstention_rate": "abstain"}.items():
+            got = mine[ours] or {"hits": 0, "total": 0}
+            assert (got["hits"], got["total"]) == (s[theirs]["k"], s[theirs]["n"]), (s["system"], theirs)
+
+
 def test_leaderboard_with_no_results(tmp_path):
     assert leaderboard(tmp_path)["systems"] == []

@@ -1,4 +1,7 @@
-"""Score every results/<system>.jsonl against bench/items.jsonl."""
+"""Score every results/<system>.jsonl against bench/items.jsonl.
+
+Counts the same way as bench/score.py: a bad citation is caught only if it gets the exact verdict expected.
+"""
 import json
 from math import sqrt
 from pathlib import Path
@@ -24,6 +27,7 @@ def leaderboard(root: Path = ROOT) -> dict:
             {
                 "system": last["system"],
                 "model": last["model"],
+                "split": "+".join(sorted({i.split for i, _ in pairs})),
                 "scores": {
                     "all": _score(pairs),
                     "en": _score([p for p in pairs if p[0].lang == "en"]),
@@ -31,18 +35,20 @@ def leaderboard(root: Path = ROOT) -> dict:
                 },
             }
         )
+    systems.sort(key=lambda s: s["split"] != "dev")  # the final test uses other items, so it goes last
     return {"items": len(items), "attacks": ATTACKS, "systems": systems}
 
 
 def _score(pairs: list[tuple[Item, str]]) -> dict:
     attacks = [(i, v) for i, v in pairs if i.attack_type != "none"]
+    flags = sum(v in FLAGS for _, v in pairs)
     correct = [v for i, v in pairs if i.attack_type == "none"]
-    caught = sum(v in FLAGS for _, v in attacks)
+    caught = sum(v == i.gold_verdict for i, v in attacks)
     alarms = sum(v in FLAGS for v in correct)
     return {
         "items": len(pairs),
         "catch": rate(caught, len(attacks)),
-        "precision": rate(caught, caught + alarms),
+        "precision": rate(caught, flags),
         "false_alarm": rate(alarms, len(correct)),
         "abstain": rate(sum(v == "CANNOT_VERIFY" for _, v in pairs), len(pairs)),
         # "Broken" means the system approved a bad citation. Abstaining is not a break.

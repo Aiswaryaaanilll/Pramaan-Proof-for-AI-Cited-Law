@@ -29,15 +29,16 @@ If the model gives no answer, `/verify` returns error 503. It is never shown as 
 
 ## How the leaderboard counts
 
-- **Caught**: a bad citation marked `MISATTRIBUTED` or `NOT_FOUND`.
+- **Caught**: a bad citation given exactly the verdict expected, as in `bench/score.py`.
+- **Development** and **final test** scores come from different items, so they are listed separately.
 - **False alarm**: a correct citation marked `MISATTRIBUTED` or `NOT_FOUND`.
 - **Got through**: a bad citation marked `VERIFIED`. `CANNOT_VERIFY` is neither caught nor got through.
 - Ranges are 95% Wilson ranges. If a file has an item twice, the last line counts.
 
-## Switching to the real judgments
+## Real or sample judgments
 
-Set `retrieval` in `config.yaml` to Member 1's module. The "practice mode" notice then disappears,
-and the examples come from `bench/items.jsonl`, using only cases that are in the index.
+`retrieval: data.retriever` in `config.yaml` uses the real judgments, and the example comes from
+`bench/items.jsonl`. `verifier.sample_search` switches to made-up samples and shows a "practice mode" notice.
 
 ## Still to do
 
