@@ -32,6 +32,8 @@ the same Gemini model as the baselines. Partial GPT-OSS-120B runs are in
 - We corrected one development citation (B-0203) after the baselines had run. Leaving it out changes
   no score in the table by more than 0.4 points.
 - The index holds 50 judgments. "Not found" means only that a case is not in our index.
+- Three of the 50 judgments are only partly indexed: [2022] 9 S.C.R. 785, [2022] 10 S.C.R. 1106 and
+  [2023] 10 S.C.R. 1049. Checks on them may be wrong. No benchmark claim uses them.
 - This is a research prototype, not legal advice.
 
 ## Setup
