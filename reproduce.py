@@ -1,3 +1,10 @@
+"""Reproduce our scores from the saved AI answers. No API key needed.
+
+    python reproduce.py
+
+This checks the files, builds the index, reruns Pramaan on the development and final test
+items, and scores every system. The flags run single steps instead.
+"""
 import argparse
 import json
 import pathlib
@@ -87,12 +94,15 @@ def cross_check() -> None:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Cross-check Pramaan repo and run reproducible steps.")
+    parser = argparse.ArgumentParser(
+        description="Reproduce Pramaan's scores from saved AI answers. With no step flags, runs every step."
+    )
     parser.add_argument("--check-only", action="store_true", help="Run cross-checks and exit")
     parser.add_argument("--install", action="store_true", help="Install dependencies from requirements.txt")
     parser.add_argument("--rebuild-index", action="store_true", help="Rebuild data/index.db from data/seed_cases.json")
     parser.add_argument("--run-dev", action="store_true", help="Run verifier.run_bench --split dev")
     parser.add_argument("--run-held", action="store_true", help="Run verifier.run_bench --split held")
+    parser.add_argument("--score", action="store_true", help="Score every system and write results/leaderboard.json")
     parser.add_argument("--try-sample", metavar="SAMPLE", help="Run verifier.run_bench --try SAMPLE")
     parser.add_argument("--dry-run", action="store_true", help="Print commands without executing")
     args = parser.parse_args()
@@ -100,6 +110,9 @@ def main() -> None:
     cross_check()
     if args.check_only:
         return
+
+    if not any([args.install, args.rebuild_index, args.run_dev, args.run_held, args.score, args.try_sample]):
+        args.rebuild_index = args.run_dev = args.run_held = args.score = True
 
     py = sys.executable
     commands: list[list[str]] = []
@@ -111,6 +124,8 @@ def main() -> None:
         commands.append([py, "-m", "verifier.run_bench", "--split", "dev"])
     if args.run_held:
         commands.append([py, "-m", "verifier.run_bench", "--split", "held"])
+    if args.score:
+        commands.append([py, "bench/score.py"])
     if args.try_sample:
         commands.append([py, "-m", "verifier.run_bench", "--try", args.try_sample])
 

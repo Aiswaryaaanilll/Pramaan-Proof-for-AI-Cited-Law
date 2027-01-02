@@ -259,7 +259,7 @@ function drawBoard() {
     return;
   }
   const lang = document.querySelector("#filter input:checked").value;
-  const systems = board.systems.map((s) => ({ name: s.system, ...s.scores[lang] })).filter((s) => s.items);
+  const systems = board.systems.map((s) => ({ name: `${s.system} (${t("splits")[s.split] ?? s.split})`, ...s.scores[lang] })).filter((s) => s.items);
   if (!systems.length) {
     $("board").replaceChildren(el("p", { className: "note" }, t("noLang")));
     return;

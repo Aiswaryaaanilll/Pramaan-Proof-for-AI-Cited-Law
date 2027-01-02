@@ -11,6 +11,8 @@ from collections import defaultdict
 from pathlib import Path
 
 Z_95 = 1.96
+ROOT = Path(__file__).resolve().parents[1]
+SPLIT_NAMES = {"dev": "development", "held": "final test"}
 
 
 def wilson_ci(k: int, n: int) -> dict:
@@ -67,6 +69,7 @@ def score_file(path: Path, items_by_id: dict[str, dict], split: str | None) -> d
 
     return {
         "system": first.get("system", path.stem),
+        "split": "+".join(sorted({g.get("split", "") for _, g in paired})),
         "model": first.get("model", ""),
         "prompt_version": first.get("prompt_version", ""),
         "scored_items": total,
@@ -87,25 +90,26 @@ def main() -> None:
     parser.add_argument("--split", choices=["dev", "held"], default=None, help="Optional split filter")
     args = parser.parse_args()
 
-    items_path = Path("bench/items.jsonl")
+    items_path = ROOT / "bench" / "items.jsonl"
     items = [json.loads(l) for l in items_path.read_text(encoding="utf-8-sig").splitlines() if l.strip()]
     items_by_id = {it["item_id"]: it for it in items}
 
-    results_dir = Path("results")
+    results_dir = ROOT / "results"
     board = []
     for p in sorted(results_dir.glob("*.jsonl")):
         entry = score_file(p, items_by_id, args.split)
         if entry is not None:
             board.append(entry)
 
-    board.sort(key=lambda e: (e["catch_rate"]["rate"], e["accuracy"]["rate"]), reverse=True)
+    # Development and final test scores come from different items, so they are listed separately.
+    board.sort(key=lambda e: (e["split"] != "dev", -e["catch_rate"]["rate"], -e["accuracy"]["rate"]))
     out_path = results_dir / "leaderboard.json"
-    out_path.write_text(json.dumps(board, indent=2), encoding="utf-8")
+    out_path.write_text(json.dumps(board, indent=2), encoding="utf-8", newline="\n")
 
     print(f"Scored {len(board)} system(s) -> {out_path}")
     for e in board:
         print(
-            f"  {e['system']}: n={e['scored_items']} "
+            f"  {e['system']} ({SPLIT_NAMES.get(e['split'], e['split'])}): n={e['scored_items']} "
             f"acc={e['accuracy']['rate']:.1%} "
             f"catch={e['catch_rate']['rate']:.1%} "
             f"prec={e['precision']['rate']:.1%} "

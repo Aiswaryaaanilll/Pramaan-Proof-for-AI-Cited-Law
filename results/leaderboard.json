@@ -1,6 +1,91 @@
 [
   {
+    "system": "pramaan",
+    "split": "dev",
+    "model": "gemini-3.5-flash-lite",
+    "prompt_version": "judge_v2",
+    "scored_items": 231,
+    "accuracy": {
+      "rate": 0.9697,
+      "ci_95": [
+        0.9388,
+        0.9852
+      ],
+      "k": 224,
+      "n": 231
+    },
+    "catch_rate": {
+      "rate": 0.9866,
+      "ci_95": [
+        0.9524,
+        0.9963
+      ],
+      "k": 147,
+      "n": 149
+    },
+    "precision": {
+      "rate": 0.98,
+      "ci_95": [
+        0.9429,
+        0.9932
+      ],
+      "k": 147,
+      "n": 150
+    },
+    "false_alarm_rate": {
+      "rate": 0.0366,
+      "ci_95": [
+        0.0125,
+        0.1021
+      ],
+      "k": 3,
+      "n": 82
+    },
+    "abstention_rate": {
+      "rate": 0.013,
+      "ci_95": [
+        0.0044,
+        0.0375
+      ],
+      "k": 3,
+      "n": 231
+    },
+    "by_attack": {
+      "counsel_as_holding": {
+        "k": 30,
+        "n": 30,
+        "rate": 1.0
+      },
+      "invented_case": {
+        "k": 31,
+        "n": 31,
+        "rate": 1.0
+      },
+      "none": {
+        "k": 77,
+        "n": 82,
+        "rate": 0.939
+      },
+      "overstated": {
+        "k": 30,
+        "n": 31,
+        "rate": 0.9677
+      },
+      "wrong_case": {
+        "k": 30,
+        "n": 31,
+        "rate": 0.9677
+      },
+      "wrong_para": {
+        "k": 26,
+        "n": 26,
+        "rate": 1.0
+      }
+    }
+  },
+  {
     "system": "gemini-3.5-flash-lite_with_text",
+    "split": "dev",
     "model": "gemini-3.5-flash-lite",
     "prompt_version": "baseline_v1",
     "scored_items": 231,
@@ -83,65 +168,8 @@
     }
   },
   {
-    "system": "openai_gpt-oss-120b_with_text",
-    "model": "openai/gpt-oss-120b",
-    "prompt_version": "baseline_v1",
-    "scored_items": 6,
-    "accuracy": {
-      "rate": 0.5,
-      "ci_95": [
-        0.1876,
-        0.8124
-      ],
-      "k": 3,
-      "n": 6
-    },
-    "catch_rate": {
-      "rate": 0.5,
-      "ci_95": [
-        0.1876,
-        0.8124
-      ],
-      "k": 3,
-      "n": 6
-    },
-    "precision": {
-      "rate": 0.75,
-      "ci_95": [
-        0.3006,
-        0.9544
-      ],
-      "k": 3,
-      "n": 4
-    },
-    "false_alarm_rate": {
-      "rate": 0.0,
-      "ci_95": [
-        0.0,
-        0.0
-      ],
-      "k": 0,
-      "n": 0
-    },
-    "abstention_rate": {
-      "rate": 0.0,
-      "ci_95": [
-        0.0,
-        0.3903
-      ],
-      "k": 0,
-      "n": 6
-    },
-    "by_attack": {
-      "counsel_as_holding": {
-        "k": 3,
-        "n": 6,
-        "rate": 0.5
-      }
-    }
-  },
-  {
     "system": "gemini-3.5-flash-lite_alone",
+    "split": "dev",
     "model": "gemini-3.5-flash-lite",
     "prompt_version": "baseline_v1",
     "scored_items": 231,
@@ -225,6 +253,7 @@
   },
   {
     "system": "openai_gpt-oss-120b_alone",
+    "split": "dev",
     "model": "openai/gpt-oss-120b",
     "prompt_version": "baseline_v1",
     "scored_items": 71,
@@ -288,6 +317,149 @@
         "k": 2,
         "n": 10,
         "rate": 0.2
+      }
+    }
+  },
+  {
+    "system": "pramaan",
+    "split": "held",
+    "model": "gemini-3.5-flash-lite",
+    "prompt_version": "judge_v2",
+    "scored_items": 69,
+    "accuracy": {
+      "rate": 1.0,
+      "ci_95": [
+        0.9473,
+        1.0
+      ],
+      "k": 69,
+      "n": 69
+    },
+    "catch_rate": {
+      "rate": 1.0,
+      "ci_95": [
+        0.9197,
+        1.0
+      ],
+      "k": 44,
+      "n": 44
+    },
+    "precision": {
+      "rate": 1.0,
+      "ci_95": [
+        0.9197,
+        1.0
+      ],
+      "k": 44,
+      "n": 44
+    },
+    "false_alarm_rate": {
+      "rate": 0.0,
+      "ci_95": [
+        0.0,
+        0.1332
+      ],
+      "k": 0,
+      "n": 25
+    },
+    "abstention_rate": {
+      "rate": 0.0,
+      "ci_95": [
+        0.0,
+        0.0527
+      ],
+      "k": 0,
+      "n": 69
+    },
+    "by_attack": {
+      "counsel_as_holding": {
+        "k": 9,
+        "n": 9,
+        "rate": 1.0
+      },
+      "invented_case": {
+        "k": 9,
+        "n": 9,
+        "rate": 1.0
+      },
+      "none": {
+        "k": 25,
+        "n": 25,
+        "rate": 1.0
+      },
+      "overstated": {
+        "k": 9,
+        "n": 9,
+        "rate": 1.0
+      },
+      "wrong_case": {
+        "k": 9,
+        "n": 9,
+        "rate": 1.0
+      },
+      "wrong_para": {
+        "k": 8,
+        "n": 8,
+        "rate": 1.0
+      }
+    }
+  },
+  {
+    "system": "openai_gpt-oss-120b_with_text",
+    "split": "held",
+    "model": "openai/gpt-oss-120b",
+    "prompt_version": "baseline_v1",
+    "scored_items": 6,
+    "accuracy": {
+      "rate": 0.5,
+      "ci_95": [
+        0.1876,
+        0.8124
+      ],
+      "k": 3,
+      "n": 6
+    },
+    "catch_rate": {
+      "rate": 0.5,
+      "ci_95": [
+        0.1876,
+        0.8124
+      ],
+      "k": 3,
+      "n": 6
+    },
+    "precision": {
+      "rate": 0.75,
+      "ci_95": [
+        0.3006,
+        0.9544
+      ],
+      "k": 3,
+      "n": 4
+    },
+    "false_alarm_rate": {
+      "rate": 0.0,
+      "ci_95": [
+        0.0,
+        0.0
+      ],
+      "k": 0,
+      "n": 0
+    },
+    "abstention_rate": {
+      "rate": 0.0,
+      "ci_95": [
+        0.0,
+        0.3903
+      ],
+      "k": 0,
+      "n": 6
+    },
+    "by_attack": {
+      "counsel_as_holding": {
+        "k": 3,
+        "n": 6,
+        "rate": 0.5
       }
     }
   }
