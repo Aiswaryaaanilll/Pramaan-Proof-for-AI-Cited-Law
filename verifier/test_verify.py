@@ -11,6 +11,12 @@ from verifier.config import CONFIG
 from verifier.retrieval import lookup, search
 from verifier.verify import quote_matches, verify
 
+
+@pytest.fixture(autouse=True)
+def made_up_cases(monkeypatch):
+    monkeypatch.setattr(retrieval, "_source", sample_search)
+
+
 CITE = "(2022) MADE-UP 1"
 HOLDING = "delay may be condoned only where sufficient cause is shown for the entire period of delay"
 
@@ -132,6 +138,29 @@ def test_quote_check():
     assert not quote_matches("Notice of 30 days is by itself sufficient cause for the delay", text)
     assert not quote_matches("Notice of 90 days is not by itself sufficient cause", text)
     assert not quote_matches("the delay", text)
+
+
+PAGE_BREAK = (
+    "Payment of the enhanced rate was not made with effect from the earlier date it "
+    "[2024] 10 S.C.R. 1401 The Patna Municipal Corporation & Ors. v. M/s Tribro Ad Bureau & Ors. "
+    "was notified by the Corporation. The demand was raised later. We find no error in the demand."
+)
+
+
+def test_quote_may_cross_a_page_header():
+    assert quote_matches("with effect from the earlier date it was notified by the Corporation", PAGE_BREAK)
+    assert quote_matches("with effect from the earlier date it [...] was notified by the Corporation", PAGE_BREAK)
+    # The same gap is refused when it hides a "not".
+    hidden = PAGE_BREAK.replace("Ors. was notified", "Ors. was not notified")
+    assert not quote_matches("with effect from the earlier date it was notified by the Corporation", hidden)
+    assert not quote_matches("the enhanced rate was made with effect from the earlier date it was notified", PAGE_BREAK)
+
+
+def test_quote_may_skip_only_whole_sentences():
+    assert quote_matches("was notified by the Corporation. ... We find no error in the demand.", PAGE_BREAK)
+    assert not quote_matches("We find no error in the demand. ... was notified by the Corporation.", PAGE_BREAK)
+    text = "The High Court may, in a proper case and for reasons recorded, grant bail to the accused person."
+    assert not quote_matches("The High Court may, ... grant bail to the accused person.", text)
 
 
 def gemini_replies(monkeypatch, tmp_path, *responses):

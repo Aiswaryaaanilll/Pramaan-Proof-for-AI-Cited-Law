@@ -9,6 +9,7 @@ import json
 import sys
 from concurrent.futures import ThreadPoolExecutor
 
+from . import retrieval, sample_search
 from .config import CONFIG, ROOT
 from .llm import LLMError
 from .schemas import Item
@@ -38,6 +39,7 @@ def main() -> None:
     args = parser.parse_args()
     CONFIG["model"] = args.model
 
+    retrieval._source = sample_search  # these claims cite made-up cases
     items = load_claims()
     if args.only:
         items = [item for item in items if item.item_id in args.only]

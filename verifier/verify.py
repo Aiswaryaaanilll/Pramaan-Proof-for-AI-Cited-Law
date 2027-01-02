@@ -1,6 +1,7 @@
 """verify(): the model judges whether the text supports the claim, then code checks the model."""
 import json
 import re
+from difflib import SequenceMatcher
 from typing import Literal
 
 from pydantic import BaseModel, Field, ValidationError
@@ -14,6 +15,8 @@ from .schemas import Paragraph, Speaker, Verdict
 
 # A quote that differs in one of these words, or in a number, can mean the opposite.
 _NEGATIONS = {"no", "not", "never", "nor", "neither", "cannot", "without", "unless", "except"}
+_PAGE_HEADER = re.compile(r"s\.\s?c\.\s?r\.|supreme court reports|\ba b c d\b")
+_ELLIPSIS = re.compile(r"\s*\[?(?:\.\.\.|…)\]?\s*")
 
 REPLY_SCHEMA = {
     "type": "OBJECT",
@@ -142,14 +145,41 @@ def _build_prompt(
 
 
 def quote_matches(quote: str, text: str) -> bool:
-    """Allow small PDF errors, but not a changed 'not' or a changed number."""
-    quote, text = _tidy(quote), _tidy(text)
+    """Allow small PDF errors and page headers, but not a changed 'not' or a changed number.
+
+    A quote may skip text with "...", but only between complete sentences.
+    """
+    text = _drop_page_headers(_ELLIPSIS.sub(" ", _tidy(quote)), _tidy(text))
+    start, before = 0, ""
+    for piece in _ELLIPSIS.split(_tidy(quote)):
+        found = _find(piece, text[start:])
+        if found is None:
+            return False
+        skipped = text[start : start + found[0]].strip()
+        if before and skipped and not before.endswith((".", "?", "!")):
+            return False
+        start, before = start + found[1], piece
+    return True
+
+
+def _find(quote: str, text: str) -> tuple[int, int] | None:
     if len(quote.split()) < 4 or len(quote) > len(text):
-        return False
+        return None
     match = fuzz.partial_ratio_alignment(quote, text, score_cutoff=CONFIG["quote_threshold"])
-    if match is None:
-        return False
-    return _key_words(quote) == _key_words(text[match.dest_start : match.dest_end])
+    if match is None or _key_words(quote) != _key_words(text[match.dest_start : match.dest_end]):
+        return None
+    return match.dest_start, match.dest_end
+
+
+def _drop_page_headers(quote: str, text: str) -> str:
+    """Remove a page header that interrupts the quoted words. Never removes a 'not'."""
+    words, kept = text.split(), []
+    for tag, i, j, _, _ in SequenceMatcher(None, words, quote.split(), autojunk=False).get_opcodes():
+        gap = words[i:j]
+        header = tag == "delete" and len(gap) <= 45 and _PAGE_HEADER.search(" ".join(gap))
+        if not header or _NEGATIONS & set(gap):
+            kept += gap
+    return " ".join(kept)
 
 
 def _tidy(text: str) -> str:
