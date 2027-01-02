@@ -51,7 +51,7 @@ def _call_gemini(model: str, prompt: str, schema: dict) -> str:
         else:
             if response.status_code == 200:
                 return _reply_text(response.json())
-            problem = f"Gemini error {response.status_code}: {response.text[:300]}"
+            problem = f"Gemini error {response.status_code}: {response.text[:800]}"
             busy = response.status_code == 429 or response.status_code >= 500
             if not busy or "PerDay" in response.text:  # waiting won't bring back a daily quota
                 break
